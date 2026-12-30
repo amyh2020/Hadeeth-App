@@ -1,0 +1,21 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Fonts
+        run: |
+          D=app/src/main/assets/fonts; B=https://raw.githubusercontent.com/google/fonts/main/ofl
+          mkdir -p $D
+          curl -fL $B/amiri/Amiri-Regular.ttf -o $D/amiri.ttf || echo "::warning::amiri font failed"
+          curl -fL $B/tajawal/Tajawal-Regular.ttf -o $D/tajawal.ttf || echo "::warning::tajawal font failed"
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: app/build/outputs/apk/debug/app-debug.apk }
+        
