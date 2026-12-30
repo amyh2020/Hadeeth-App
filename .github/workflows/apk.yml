@@ -9,13 +9,20 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
+      - name: Find project
+        run: |
+          ROOT=.
+          Z=$(find . -name '*.zip' | sort | tail -n1)
+          if [ -n "$Z" ]; then unzip -qo "$Z" -d _src; ROOT=_src; fi
+          S=$(find "$ROOT" -name settings.gradle.kts | head -n1)
+          if [ -z "$S" ]; then echo "::error::settings.gradle.kts not found - upload the project zip"; ls -R | head -50; exit 1; fi
+          echo "DIR=$(dirname "$S")" >> "$GITHUB_ENV"
       - name: Fonts
         run: |
-          D=app/src/main/assets/fonts; B=https://raw.githubusercontent.com/google/fonts/main/ofl
-          mkdir -p $D
-          curl -fL $B/amiri/Amiri-Regular.ttf -o $D/amiri.ttf || echo "::warning::amiri font failed"
-          curl -fL $B/tajawal/Tajawal-Regular.ttf -o $D/tajawal.ttf || echo "::warning::tajawal font failed"
-      - run: gradle assembleDebug
+          D="$DIR/app/src/main/assets/fonts"; B=https://raw.githubusercontent.com/google/fonts/main/ofl
+          mkdir -p "$D"
+          curl -fL $B/amiri/Amiri-Regular.ttf -o "$D/amiri.ttf" || echo "::warning::amiri font failed"
+          curl -fL $B/tajawal/Tajawal-Regular.ttf -o "$D/tajawal.ttf" || echo "::warning::tajawal font failed"
+      - run: gradle -p "$DIR" assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: app/build/outputs/apk/debug/app-debug.apk }
-        
+        with: { name: apk, path: "**/build/outputs/apk/debug/*.apk" }
